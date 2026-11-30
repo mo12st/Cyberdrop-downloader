@@ -9,7 +9,7 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages -U yt-dlp
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm install --omit=dev --ignore-scripts
 
 COPY . .
 
