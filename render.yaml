@@ -7,6 +7,6 @@ services:
     startCommand: node backend/server.js
     envVars:
       - key: CORS_ORIGINS
-        value: https://your-frontend.vercel.app
+        value: "*"
       - key: NODE_ENV
         value: production

@@ -3,7 +3,7 @@
 
 An efficient, user-friendly Full-Stack Web Application designed to streamline and automate the process of fetching and downloading media from Cyberdrop links. Built with a robust Node.js backend and a clean, responsive front-end interface, this tool is fully containerized and production-ready.
 
-🌐 **Live Demo:** [cyberdrop-downloader.vercel.app](https://cyberdrop-downloader.vercel.app)
+🌐 **Live demo:** none right now (the old Vercel deployment was removed). Deploy the backend first, see below.
 
 ---
 
@@ -42,7 +42,7 @@ npm -v
 
 1. **Clone the repository:**
 ```bash
-git clone [https://github.com/mo12st/Cyberdrop-downloader.git](https://github.com/mo12st/Cyberdrop-downloader.git)
+git clone https://github.com/mo12st/Cyberdrop-downloader.git
 cd Cyberdrop-downloader
 
 ```
@@ -99,8 +99,23 @@ The repository comes pre-configured for modern cloud hosting platforms:
 
 ## 👤 Author
 
-* **mo12st** - [GitHub Profile](https://www.google.com/search?q=https://github.com/mo12st)
+* **mo12st** - [GitHub Profile](https://github.com/mo12st)
 
 ---
 
 *💡 Developed with focus on clean code, containerization, and seamless automation.*
+
+---
+
+## Notes
+
+* Set `SITE_URL` at build time to replace the `https://example.com` placeholders in the SEO pages and sitemap.
+* The backend needs `yt-dlp` and `ffmpeg`. Use Docker or Render, not Vercel serverless, and point the front-end at it with `BACKEND_BASE_URL`.
+* If YouTube answers "Sign in to confirm you're not a bot" (common on datacenter IPs), set `YTDLP_COOKIES_FILE` to a cookies file.
+* Only download content you have the right to download.
+
+## Verification limits for this change
+
+The new front-end has been render-tested, not fully clicked through. JavaScript syntax and the build script pass; the local backend serves the home page. Download compatibility is not guaranteed. YouTube can require a bot check on hosted IPs. Browser cookies are sensitive credentials: do not commit them or send them in an issue.
+
+Pop-under ads are disabled by default. `AD_POPUNDER_SRC` can inject an external HTTPS script at build time. Review the provider and its privacy and security effects before configuring it. No network account is created by this change.

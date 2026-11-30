@@ -1541,3 +1541,14 @@ function applyAvailability() {
       input.disabled = listDisabled;
     });
 }
+
+// Pop-under ads: off unless AD_POPUNDER_SRC (a https script URL from the ad network) is set at build time.
+(function loadPopunder() {
+  const src = (window.AD_POPUNDER_SRC || "").trim();
+  if (!/^https:\/\//i.test(src)) return;
+  const el = document.createElement("script");
+  el.src = src;
+  el.async = true;
+  el.setAttribute("data-cfasync", "false");
+  document.head.appendChild(el);
+})();

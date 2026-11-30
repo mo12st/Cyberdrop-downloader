@@ -214,9 +214,31 @@ app.get("/api/download", async (req, res) => {
       }
     }
 
-    const filePath = await pickLargestFile(tempDir);
+    let filePath = await pickLargestFile(tempDir);
     if (!filePath) {
       throw new Error("file-not-found");
+    }
+
+    if (type === "webm" && path.extname(filePath).toLowerCase() !== ".webm") {
+      if (!ffmpegAvailable) {
+        await cleanupDir(tempDir);
+        res.status(422).json({ error: "webm-needs-ffmpeg" });
+        return;
+      }
+      const webmPath = path.join(
+        tempDir,
+        `${path.basename(filePath, path.extname(filePath))}.webm`
+      );
+      await runProcess(
+        ffmpegPath,
+        [
+          "-y", "-i", filePath,
+          "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8",
+          "-c:a", "libopus", webmPath,
+        ],
+        5 * 60 * 1000
+      );
+      filePath = webmPath;
     }
 
     res.download(filePath, path.basename(filePath), async () => {
@@ -224,6 +246,18 @@ app.get("/api/download", async (req, res) => {
     });
   } catch (error) {
     await cleanupDir(tempDir);
+    const message = String((error && error.message) || error || "").toLowerCase();
+    if (
+      isAudioType(type) &&
+      (message.includes("unable to obtain file audio codec") ||
+        message.includes("does not contain any stream"))
+    ) {
+      res.status(422).json({
+        error: "no-audio-track",
+        detail: "This video has no audio track, so it cannot be saved as audio.",
+      });
+      return;
+    }
     res
       .status(500)
       .json({ error: "download-failed", detail: normalizeError(error) });
@@ -327,7 +361,10 @@ function isAudioType(type) {
 
 async function runYtDlp(args, timeoutMs) {
   const { command, commandArgs } = await resolveYtDlpCommand();
-  return runProcess(command, [...commandArgs, ...args], timeoutMs);
+  const extra = ["--js-runtimes", "node"];
+  const cookiesFile = process.env.YTDLP_COOKIES_FILE;
+  if (cookiesFile) extra.push("--cookies", cookiesFile);
+  return runProcess(command, [...commandArgs, ...extra, ...args], timeoutMs);
 }
 
 function runProcess(command, args, timeoutMs) {
@@ -394,6 +431,9 @@ async function resolveYtDlpCommand() {
   const pythonAvailable = await hasPython();
   if (pythonAvailable) {
     return { command: "python", commandArgs: ["-m", "yt_dlp"] };
+  }
+  if (await commandExists("python3", ["--version"])) {
+    return { command: "python3", commandArgs: ["-m", "yt_dlp"] };
   }
 
   throw new Error(
@@ -1462,7 +1502,26 @@ async function getFfmpegPath() {
     }
   }
   const exists = await commandExists("ffmpeg", ["-version"]);
-  ffmpegPathCache = exists ? "ffmpeg" : "";
+  ffmpegPathCache = "";
+  if (exists) {
+    // yt-dlp's --ffmpeg-location needs a real path, not a bare command name.
+    const dirs = (process.env.PATH || "").split(path.delimiter);
+    const names = process.platform === "win32" ? ["ffmpeg.exe"] : ["ffmpeg"];
+    for (const dir of dirs) {
+      for (const name of names) {
+        const candidate = path.join(dir, name);
+        try {
+          await fs.access(candidate);
+          ffmpegPathCache = candidate;
+          break;
+        } catch (error) {
+          // keep looking
+        }
+      }
+      if (ffmpegPathCache) break;
+    }
+    if (!ffmpegPathCache) ffmpegPathCache = "ffmpeg";
+  }
   return ffmpegPathCache;
 }
 
