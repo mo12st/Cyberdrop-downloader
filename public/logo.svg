@@ -1,5 +1,12 @@
-<svg width="80" height="80" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M64 16v56" stroke="#ffffff" stroke-width="10" stroke-linecap="round" />
-  <path d="M44 56l20 22 20-22" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M24 92v18h80V92" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CyberDrop logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#7c5cff"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="#0b1026" stroke="url(#bg)" stroke-width="6"/>
+  <path d="M64 24c14 20 24 31 24 44a24 24 0 0 1-48 0c0-13 10-24 24-44z" fill="url(#bg)"/>
+  <path d="M64 50v28M52 68l12 12 12-12" stroke="#0b1026" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 104h60" stroke="url(#bg)" stroke-width="6" stroke-linecap="round"/>
 </svg>

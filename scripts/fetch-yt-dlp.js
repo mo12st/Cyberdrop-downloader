@@ -23,26 +23,38 @@ if (fs.existsSync(outputPath)) {
   process.exit(0);
 }
 
-https
-  .get(downloadUrl, (res) => {
-    if (res.statusCode !== 200) {
-      console.error(`yt-dlp download failed: ${res.statusCode}`);
-      process.exit(1);
-    }
-    const file = fs.createWriteStream(outputPath);
-    res.pipe(file);
-    file.on("finish", () => {
-      file.close(() => {
-        try {
-          fs.chmodSync(outputPath, 0o755);
-        } catch (error) {
-          // Ignore chmod on platforms that don't support it.
-        }
-        console.log("yt-dlp downloaded");
+// A failed download must never break `npm install` (the static front-end build does not need yt-dlp).
+function giveUp(message) {
+  console.warn(`yt-dlp not downloaded: ${message}`);
+  process.exit(0);
+}
+
+function download(url, redirectsLeft) {
+  https
+    .get(url, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+        res.resume();
+        if (redirectsLeft <= 0) return giveUp("too many redirects");
+        return download(new URL(res.headers.location, url).toString(), redirectsLeft - 1);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return giveUp(`HTTP ${res.statusCode}`);
+      }
+      const file = fs.createWriteStream(outputPath);
+      res.pipe(file);
+      file.on("finish", () => {
+        file.close(() => {
+          try {
+            fs.chmodSync(outputPath, 0o755);
+          } catch (error) {
+            // Ignore chmod on platforms that don't support it.
+          }
+          console.log("yt-dlp downloaded");
+        });
       });
-    });
-  })
-  .on("error", (err) => {
-    console.error("yt-dlp download error:", err.message);
-    process.exit(1);
-  });
+    })
+    .on("error", (err) => giveUp(err.message));
+}
+
+download(downloadUrl, 5);
